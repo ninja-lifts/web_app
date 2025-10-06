@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide to Semiconductor Devices</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Tech Horizon" - A calm palette with a light neutral background, deep blue-gray for text, and a vibrant teal for accents and interactivity. -->
+    <!-- Application Structure Plan: The application is a single-page, vertically scrolling SPA with a sticky navigation header. This structure was chosen over a linear slide format to allow users to freely explore topics of interest. It is divided into four thematic sections: 1. Fundamentals (introducing semiconductors), 2. Core Devices (interactive explorers for Diodes, BJTs, MOSFETs), 3. Research Spotlight (comparing Si vs. GaN), and 4. Applications & Future. This information architecture promotes self-guided learning and makes complex information digestible by breaking it into logical, interactive chunks. The flow encourages discovery, from basic concepts to advanced research and real-world impact. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Semiconductor Basics -> Goal: Inform -> Presentation: Text + HTML/CSS diagram -> Interaction: P/N doping toggle -> Justification: Interactive visualization of a core concept.
+        - Report Info: Diode Function -> Goal: Explain -> Presentation: HTML/CSS diagram + text -> Interaction: Buttons to toggle Forward/Reverse Bias -> Justification: Clearly demonstrates the diode's primary switching behavior.
+        - Report Info: BJT Amplification -> Goal: Explain -> Presentation: HTML/CSS diagram + text -> Interaction: Slider to control base current and see amplified collector current -> Justification: Visually connects input to output, making the concept of amplification intuitive.
+        - Report Info: MOSFET I-V Curves -> Goal: Analyze -> Presentation: Chart.js Line Chart -> Interaction: Buttons to change Gate Voltage (Vgs) -> Justification: Allows users to explore the device's operational regions (linear/saturation) dynamically.
+        - Report Info: New Research Data -> Goal: Compare -> Presentation: Chart.js Bar Chart -> Interaction: Hover for details -> Justification: Provides a clear, quantitative comparison of traditional Si vs. modern GaN technology, highlighting key performance benefits.
+        - Report Info: Market/Tech Stats -> Goal: Summarize -> Presentation: Infographic-style cards -> Interaction: None -> Justification: Presents key future trends in a quick, high-impact format.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #14b8a6;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .control-button {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .control-button.active {
+            background-color: #14b8a6;
+            color: white;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="header" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-slate-800">Semiconductor Explorer</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#fundamentals" class="nav-link font-medium text-slate-600">Fundamentals</a>
+                <a href="#devices" class="nav-link font-medium text-slate-600">Core Devices</a>
+                <a href="#research" class="nav-link font-medium text-slate-600">Research</a>
+                <a href="#applications" class="nav-link font-medium text-slate-600">Applications</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section id="fundamentals" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-slate-800">The Building Blocks of Modern Electronics</h2>
+            <p class="text-lg text-center max-w-3xl mx-auto mb-12">Semiconductors are materials, like silicon, with electrical conductivity between that of a conductor and an insulator. This unique property allows us to precisely control the flow of electricity, forming the foundation of all modern electronic devices. The key is a process called doping.</p>
+            
+            <div class="card p-8">
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="w-full md:w-1/2">
+                        <h3 class="text-2xl font-semibold mb-4 text-slate-700">Understanding Doping</h3>
+                        <p class="mb-6">Pure semiconductor material is not very useful. By introducing impurities (doping), we create two types of materials: N-type, with an excess of electrons, and P-type, with a deficit of electrons (called "holes"). Joining these materials creates a PN junction, the simplest semiconductor device.</p>
+                        <div id="doping-controls" class="flex space-x-4">
+                            <button class="control-button active w-full py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateDoping('p-type')">P-Type (Hole Rich)</button>
+                            <button class="control-button w-full py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateDoping('n-type')">N-Type (Electron Rich)</button>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/2 flex items-center justify-center h-48">
+                         <div id="doping-diagram" class="w-56 h-32 rounded-lg bg-teal-100 border-4 border-teal-300 flex items-center justify-center p-4 relative transition-all duration-300">
+                             <div id="doping-text" class="text-center font-semibold text-teal-800">P-Type Silicon</div>
+                             <div id="doping-carriers" class="absolute inset-0 grid grid-cols-4 gap-2 p-2"></div>
+                         </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="devices" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-slate-800">Meet the Core Devices</h2>
+            <p class="text-lg text-center max-w-3xl mx-auto mb-12">From these doped materials, we construct the fundamental components that power everything from your phone to global power grids. Explore how each one works through interactive diagrams.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-1 gap-8">
+                
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold mb-2 text-slate-700">1. The Diode: The One-Way Gate</h3>
+                    <p class="mb-6">A diode, formed by a PN junction, allows current to flow in only one direction. This simple function is critical for converting AC to DC power (rectification) and in signal processing.</p>
+                    <div class="flex flex-col md:flex-row items-center gap-8">
+                        <div class="w-full md:w-1/2">
+                            <div id="diode-diagram" class="h-40 flex flex-col items-center justify-center">
+                                <div class="flex items-center w-full max-w-sm">
+                                    <div class="w-12 text-center font-bold text-2xl">+</div>
+                                    <div class="flex-1 flex items-center h-16 bg-gray-200 rounded-lg">
+                                        <div class="w-1/2 h-full bg-blue-300 rounded-l-lg flex items-center justify-center font-semibold text-blue-800">P</div>
+                                        <div id="depletion-region" class="h-full bg-gray-300 transition-all duration-500" style="width: 20%;"></div>
+                                        <div class="w-1/2 h-full bg-red-300 rounded-r-lg flex items-center justify-center font-semibold text-red-800">N</div>
+                                    </div>
+                                     <div class="w-12 text-center font-bold text-2xl">-</div>
+                                </div>
+                                <div id="current-arrow" class="w-full max-w-sm text-center text-teal-500 font-bold text-3xl opacity-0 transition-opacity duration-500">→</div>
+                            </div>
+                             <div class="flex space-x-4 mt-4">
+                                <button class="control-button active w-full py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateBias('forward')">Forward Bias</button>
+                                <button class="control-button w-full py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateBias('reverse')">Reverse Bias</button>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-1/2">
+                           <p id="bias-description" class="p-4 bg-slate-100 rounded-lg">Applying a positive voltage to the P-side (forward bias) shrinks the depletion region, allowing current to flow easily. This is the 'ON' state.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold mb-2 text-slate-700">2. The BJT: The Amplifier</h3>
+                    <p class="mb-6">The Bipolar Junction Transistor (BJT) has three layers (NPN or PNP). A small current at the central 'Base' terminal controls a much larger current flow between the 'Collector' and 'Emitter', enabling amplification.</p>
+                    <div class="flex flex-col md:flex-row items-center gap-8">
+                         <div class="w-full md:w-1/2">
+                            <label for="base-current-slider" class="block font-medium mb-2">Base Current (I<sub>B</sub>): <span id="base-current-value">10</span> µA</label>
+                            <input id="base-current-slider" type="range" min="0" max="100" value="10" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            <p class="mt-4 p-4 bg-slate-100 rounded-lg">Collector Current (I<sub>C</sub>) = Gain (β) × I<sub>B</sub><br>
+                            Amplified Current: <span id="collector-current-value" class="font-bold">1000</span> µA</p>
+                        </div>
+                        <div class="w-full md:w-1/2 flex justify-center items-center h-48">
+                            <div class="relative w-64 h-32">
+                                <div class="absolute top-0 left-12 w-8 h-full bg-red-300 flex items-center justify-center font-bold text-red-800">N</div>
+                                <div class="absolute top-0 left-20 w-24 h-full bg-blue-300 flex items-center justify-center font-bold text-blue-800">P<br>(Base)</div>
+                                <div class="absolute top-0 left-44 w-8 h-full bg-red-300 flex items-center justify-center font-bold text-red-800">N</div>
+                                <div id="bjt-base-flow" class="absolute left-24 top-14 h-4 bg-teal-500 rounded-full transition-all duration-300" style="width: 20px;"></div>
+                                <div class="absolute left-0 top-14 text-sm font-semibold">I<sub>B</sub></div>
+                                <div id="bjt-collector-flow" class="absolute left-16 top-4 h-8 bg-teal-500/70 rounded-full transition-all duration-300" style="width: 100px;"></div>
+                                 <div class="absolute left-32 -top-2 text-sm font-semibold">I<sub>C</sub> (Collector)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-8">
+                    <h3 class="text-2xl font-semibold mb-2 text-slate-700">3. The MOSFET: The Digital Switch</h3>
+                    <p class="mb-6">The Metal-Oxide-Semiconductor Field-Effect Transistor (MOSFET) is the backbone of all digital electronics. A voltage applied to the 'Gate' creates an electric field that controls current flow between 'Source' and 'Drain', acting as a near-perfect switch.</p>
+                    <div class="flex flex-col md:flex-row items-center gap-8">
+                        <div class="w-full md:w-1/2">
+                           <div class="chart-container">
+                                <canvas id="mosfetChart"></canvas>
+                           </div>
+                        </div>
+                        <div class="w-full md:w-1/2">
+                            <p class="mb-4">The chart shows the Drain Current (I<sub>D</sub>) vs. Drain-Source Voltage (V<sub>DS</sub>). A higher Gate Voltage (V<sub>GS</sub>) allows more current to flow. Observe the linear (resistor-like) and saturation (current source) regions.</p>
+                            <div id="mosfet-controls" class="grid grid-cols-2 gap-3">
+                                <button class="control-button active py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateMosfet(1)">V<sub>GS</sub> = 1V</button>
+                                <button class="control-button py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateMosfet(2)">V<sub>GS</sub> = 2V</button>
+                                <button class="control-button py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateMosfet(3)">V<sub>GS</sub> = 3V</button>
+                                <button class="control-button py-2 px-4 rounded-lg font-semibold bg-gray-200 text-slate-700" onclick="updateMosfet(4)">V<sub>GS</sub> = 4V</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="research" class="mb-24 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-slate-800">Research Spotlight: The Next Generation</h2>
+            <p class="text-lg text-center max-w-3xl mx-auto mb-12">While silicon (Si) has dominated for decades, its physical limits are being reached. New research focuses on wide-bandgap materials like Gallium Nitride (GaN) and Silicon Carbide (SiC) that offer superior performance, especially in high-power and high-frequency applications.</p>
+            <div class="card p-8">
+                <h3 class="text-2xl font-semibold text-center mb-6 text-slate-700">Performance Leap: Silicon (Si) MOSFET vs. GaN HEMT</h3>
+                <p class="text-center max-w-2xl mx-auto mb-8">Data from recent studies shows GaN High-Electron-Mobility Transistors (HEMTs) significantly outperform traditional Si MOSFETs. This enables smaller, faster, and more efficient power electronics, from laptop chargers to EV inverters.</p>
+                <div class="chart-container">
+                    <canvas id="ganVsSiChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="applications" class="scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-4 text-slate-800">Applications and Future Outlook</h2>
+            <p class="text-lg text-center max-w-3xl mx-auto mb-12">Semiconductor devices are ubiquitous, driving innovation across every major technology sector. The industry is poised for massive growth, fueled by trends in AI, IoT, and sustainable energy.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h4 class="font-semibold text-lg mb-2">Consumer Electronics</h4>
+                    <p>MOSFETs are the heart of CPUs in smartphones and laptops, enabling billions of switching operations per second. Diodes are essential in efficient charging circuits.</p>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h4 class="font-semibold text-lg mb-2">Power & Energy Systems</h4>
+                    <p>BJTs and power MOSFETs are crucial in inverters that convert DC from solar panels and batteries to AC for the grid, driving the renewable energy revolution.</p>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h4 class="font-semibold text-lg mb-2">Communications</h4>
+                    <p>Diodes demodulate signals in receivers, while transistors amplify signals in 5G base stations, enabling high-speed wireless networks for a connected world.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                 <div class="card p-6">
+                    <div class="text-4xl font-bold text-teal-600 mb-2">$1 Trillion</div>
+                    <h4 class="font-semibold text-lg">Market by 2030</h4>
+                    <p class="text-sm">The global semiconductor market is projected to nearly double, driven by AI, IoT, and electric vehicles.</p>
+                </div>
+                <div class="card p-6">
+                    <div class="text-4xl font-bold text-teal-600 mb-2">>100 Billion</div>
+                    <h4 class="font-semibold text-lg">Transistors Per Chip</h4>
+                    <p class="text-sm">Continued scaling (Moore's Law) allows for incredible density, powering complex computations on a tiny scale.</p>
+                </div>
+                <div class="card p-6">
+                    <div class="text-4xl font-bold text-teal-600 mb-2">>50%</div>
+                    <h4 class="font-semibold text-lg">Less Energy Loss</h4>
+                    <p class="text-sm">Wide-bandgap materials like GaN and SiC are dramatically improving power efficiency in high-demand systems.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-300 mt-16">
+        <div class="container mx-auto px-6 py-4 text-center">
+            <p>&copy; 2025 Semiconductor Explorer. An interactive learning experience.</p>
+        </div>
+    </footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        const dopingCarriers = {
+            'p-type': {
+                text: 'P-Type Silicon',
+                color: 'teal',
+                carriers: Array(16).fill(0).map((_, i) => i % 5 === 0 ? 'electron' : 'hole')
+            },
+            'n-type': {
+                text: 'N-Type Silicon',
+                color: 'indigo',
+                carriers: Array(16).fill(0).map((_, i) => i % 5 === 0 ? 'hole' : 'electron')
+            }
+        };
+
+        const dopingDiagram = document.getElementById('doping-diagram');
+        const dopingText = document.getElementById('doping-text');
+        const dopingCarriersContainer = document.getElementById('doping-carriers');
+
+        window.updateDoping = (type) => {
+            const config = dopingCarriers[type];
+            dopingDiagram.className = `w-56 h-32 rounded-lg bg-${config.color}-100 border-4 border-${config.color}-300 flex items-center justify-center p-4 relative transition-all duration-300`;
+            dopingText.className = `text-center font-semibold text-${config.color}-800`;
+            dopingText.textContent = config.text;
+
+            dopingCarriersContainer.innerHTML = '';
+            config.carriers.forEach(carrier => {
+                const div = document.createElement('div');
+                div.className = 'w-3 h-3 rounded-full';
+                if (carrier === 'hole') {
+                    div.className += ` border-2 border-${config.color}-500`;
+                } else {
+                    div.className += ` bg-${config.color}-500`;
+                }
+                dopingCarriersContainer.appendChild(div);
+            });
+            
+            document.querySelectorAll('#doping-controls button').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`#doping-controls button[onclick="updateDoping('${type}')"]`).classList.add('active');
+        };
+        updateDoping('p-type');
+        
+        const depletionRegion = document.getElementById('depletion-region');
+        const currentArrow = document.getElementById('current-arrow');
+        const biasDescription = document.getElementById('bias-description');
+
+        const biasStates = {
+            forward: {
+                width: '5%',
+                opacity: '1',
+                description: "Applying a positive voltage to the P-side (forward bias) shrinks the depletion region, allowing current to flow easily. This is the 'ON' state."
+            },
+            reverse: {
+                width: '40%',
+                opacity: '0',
+                description: "Applying a negative voltage to the P-side (reverse bias) widens the depletion region, creating a large barrier that blocks current flow. This is the 'OFF' state."
+            }
+        };
+        
+        window.updateBias = (bias) => {
+            const state = biasStates[bias];
+            depletionRegion.style.width = state.width;
+            currentArrow.style.opacity = state.opacity;
+            biasDescription.textContent = state.description;
+
+            document.querySelectorAll('#diode-diagram + .flex button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        };
+        
+        const baseCurrentSlider = document.getElementById('base-current-slider');
+        const baseCurrentValue = document.getElementById('base-current-value');
+        const collectorCurrentValue = document.getElementById('collector-current-value');
+        const bjtBaseFlow = document.getElementById('bjt-base-flow');
+        const bjtCollectorFlow = document.getElementById('bjt-collector-flow');
+        const BJT_GAIN = 100;
+
+        baseCurrentSlider.addEventListener('input', (e) => {
+            const baseCurrent = parseInt(e.target.value);
+            const collectorCurrent = baseCurrent * BJT_GAIN;
+            baseCurrentValue.textContent = baseCurrent;
+            collectorCurrentValue.textContent = collectorCurrent;
+
+            bjtBaseFlow.style.width = `${baseCurrent * 0.4}px`; 
+            bjtCollectorFlow.style.width = `${collectorCurrent * 0.04}px`;
+        });
+        
+        let mosfetChartInstance;
+        const mosfetData = {
+            1: [0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 1, 1, 1],
+            2: [0, 0.5, 1, 1.5, 2, 2.3, 2.4, 2.5, 2.5, 2.5],
+            3: [0, 0.8, 1.6, 2.4, 3.2, 3.8, 4.1, 4.3, 4.3, 4.3],
+            4: [0, 1.2, 2.4, 3.6, 4.8, 5.5, 6, 6.2, 6.2, 6.2]
+        };
+        
+        const createMosfetChart = () => {
+            const ctx = document.getElementById('mosfetChart').getContext('2d');
+            mosfetChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({ length: 10 }, (_, i) => (i * 0.5).toFixed(1)),
+                    datasets: [{
+                        label: 'I_D (mA)',
+                        data: mosfetData[1],
+                        borderColor: '#14b8a6',
+                        backgroundColor: '#14b8a620',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (tooltipItems) => `V_DS = ${tooltipItems[0].label}V`,
+                                label: (tooltipItem) => ` I_D = ${tooltipItem.raw} mA`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'V_DS (Voltage)' },
+                            grid: { color: '#e2e8f0' }
+                        },
+                        y: {
+                            title: { display: true, text: 'I_D (Current mA)' },
+                            beginAtZero: true,
+                            grid: { color: '#e2e8f0' }
+                        }
+                    }
+                }
+            });
+        };
+        
+        window.updateMosfet = (vgs) => {
+            mosfetChartInstance.data.datasets[0].data = mosfetData[vgs];
+            mosfetChartInstance.update();
+
+            document.querySelectorAll('#mosfet-controls button').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`#mosfet-controls button[onclick="updateMosfet(${vgs})"]`).classList.add('active');
+        };
+
+        const createGanVsSiChart = () => {
+            const ctx = document.getElementById('ganVsSiChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Power Efficiency', 'Switching Frequency', 'Power Density', 'On-Resistance'],
+                    datasets: [
+                        {
+                            label: 'Si MOSFET (Traditional)',
+                            data: [96.5, 0.2, 1, 100], 
+                            backgroundColor: '#64748b',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'GaN HEMT (Next-Gen)',
+                            data: [99.1, 2, 2.5, 25],
+                            backgroundColor: '#14b8a6',
+                             borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        title: {
+                            display: false,
+                            text: 'Si vs. GaN Performance Metrics'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    let value = context.raw;
+                                    const metric = context.label;
+                                    if (metric === 'Power Efficiency') label += `${value}%`;
+                                    else if (metric === 'Switching Frequency') label += `${value} MHz`;
+                                    else if (metric === 'Power Density') label += `${value}x (relative)`;
+                                    else if (metric === 'On-Resistance') label += `${value} mΩ (lower is better)`;
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                         x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Normalized/Absolute Value'
+                            },
+                            grid: { color: '#e2e8f0' }
+                        },
+                        y: {
+                             grid: { display: false }
+                        }
+                    }
+                }
+            });
+        };
+
+        createMosfetChart();
+        createGanVsSiChart();
+
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const headerHeight = document.getElementById('header').offsetHeight;
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    navLinks.forEach(link => {
+                        link.classList.toggle('active', link.getAttribute('href').substring(1) === entry.target.id);
+                    });
+                }
+            });
+        }, { rootMargin: `-${headerHeight}px 0px 0px 0px`, threshold: 0.4 });
+
+        sections.forEach(section => observer.observe(section));
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    const elementPosition = targetElement.getBoundingClientRect().top;
+                    const offsetPosition = elementPosition + window.pageYOffset - headerHeight;
+                    
+                    window.scrollTo({
+                        top: offsetPosition,
+                        behavior: "smooth"
+                    });
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>
